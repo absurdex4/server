@@ -1,5 +1,5 @@
 use axum::{
-    extract::Multipart,
+    extract:: {DefaultBodyLimit, Multipart}, 
     routing::{get, post},
     Router,
 };
@@ -14,7 +14,8 @@ async fn main() {
 
     let app = Router::new()
         .merge(upload_route)
-        .merge(serve_files);
+        .merge(serve_files)
+	.layer(DefaultBodyLimit::max(100 * 2048 * 2048));
 
     let listener = tokio::net::TcpListener::bind("0.0.0.0:3000")
         .await
