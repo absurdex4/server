@@ -43,17 +43,7 @@ async fn upload_handler(mut multipart: Multipart) -> Result<String, String> {
 }
 
 async fn index_handler() -> Html<&'static str> {
-	Html(r#"<!doctype html>
-<meta charset="utf-8">
-<title>Server</title>
-<h1>Files on server</h1>
-<pre id="out">Loading...</pre>
-<script>
-fetch('/api/files')
-	.then(r => r.text())
-	.then(t => document.getElementById('out').textContent = t)
-	.catch(e = > document.getElementById('out').textContent = 'Error: ' + e);
-</script>"#)
+	Html(include_str!("../static/index.html"))
 }
 
 async fn list_files_handler() -> Result<String, (axum::http::StatusCode, String)> {
@@ -75,4 +65,3 @@ async fn list_files_handler() -> Result<String, (axum::http::StatusCode, String)
 		Ok(names.join("\n"))
 	}
 } 
-
