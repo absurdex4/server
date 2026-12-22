@@ -8,8 +8,8 @@ use axum::{
 use tower_http::services::ServeDir;
 
 #[tokio::main]
-async fn main() {
-    std::fs::create_dir_all("uploads").unwrap();
+async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    std::fs::create_dir_all("uploads")?;
 
     let serve_files = Router::new().nest_service("/files", ServeDir::new("uploads"));
     let upload_route = Router::new().route("/upload", post(upload_handler));
@@ -21,12 +21,11 @@ async fn main() {
         .merge(serve_files)
         .layer(DefaultBodyLimit::max(100 * 2048 * 2048));
 
-    let listener = tokio::net::TcpListener::bind("0.0.0.0:3000")
-        .await
-        .unwrap();
+    let listener = tokio::net::TcpListener::bind("0.0.0.0:3000").await?;
     println!("Server running on port 3000");
 
-    axum::serve(listener, app).await.unwrap();
+    axum::serve(listener, app).await?;
+	Ok(())
 }
 
 async fn upload_handler(mut multipart: Multipart) -> Result<String, String> {
