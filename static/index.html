@@ -6,11 +6,11 @@
 
 <script>
 	fetch('/api/files')
-		.then(r => r.text())
-		.then(t => {
+		.then(function(r) { return r.text(); })
+		.then(function(t) {
 			 document.getElementById('out').textContent = t;
 		})
-		.catch(e = > {
+		.catch(function(e) {
 			 document.getElementById('out').textContent = 'Error: ' + e;
 		});
 </script>
