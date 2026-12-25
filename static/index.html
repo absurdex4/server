@@ -1,16 +1,37 @@
 <!doctype html>
-<meta charset="utf-8">
-<title>Server</title>
-<h1>Files on server</h1>
-<pre id="out">Loading...</pre>
+<html>
+<head>	
+	<meta charset="utf-8">
+	<title>Server</title>
+<head>
+<body>
+	<h1>Files on server</h1>
+	<div id="out">Loading...</div>
 
-<script>
+	<script>
 	fetch('/api/files')
-		.then(function(r) { return r.text(); })
-		.then(function(t) {
-			 document.getElementById('out').textContent = t;
+		.then(function(r) { return r.json(); })
+		.then(function(files) {
+			const out = document.getElementById('out');
+			out.innerHTML = '';
+
+			if (files.length === 0) {
+				out.textContent = 'Storage is empty~';
+				return;
+			}
+			
+			files.forEach(function (file) {
+				const a = document.createElement('a');
+				a.href = file.url;
+				a.target = '_blank';
+				a.textContent = file.name;
+				out.appendChild(a);
+				out.appendChild(document.createElement('br'));
+			});
 		})
-		.catch(function(e) {
-			 document.getElementById('out').textContent = 'Error: ' + e;
+		.catch(function (e) {
+			document.getElementById('out').textContent = 'Error: ' + e;
 		});
-</script>
+	</script>
+</body>
+</html>

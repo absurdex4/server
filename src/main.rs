@@ -1,11 +1,14 @@
 use axum::{
-	extract::{DefaultBodyLimit, Multipart},
-	routing::{get, post},
-	Router,
-	response::Html
+        extract::{DefaultBodyLimit, Multipart},
+        routing::{get, post},
+        Router,
+        response::Html,
+        Json
 };
 
 use tower_http::services::ServeDir;
+
+use serde::Serialize;
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -15,8 +18,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let upload_route = Router::new().route("/upload", post(upload_handler));
 
     let app = Router::new()
-	.route("/", get(index_handler))
-	.route("/api/files", get(list_files_handler))
+        .route("/", get(index_handler))
+        .route("/api/files", get(list_files_handler))
         .merge(upload_route)
         .merge(serve_files)
         .layer(DefaultBodyLimit::max(100 * 2048 * 2048));
@@ -25,7 +28,13 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("Server running on port 3000");
 
     axum::serve(listener, app).await?;
-	Ok(())
+        Ok(())
+}
+
+#[derive(Serialize)]
+struct FileEntry {
+    name: String,
+    url: String,
 }
 
 async fn upload_handler(mut multipart: Multipart) -> Result<String, String> {
@@ -42,25 +51,25 @@ async fn upload_handler(mut multipart: Multipart) -> Result<String, String> {
 }
 
 async fn index_handler() -> Html<&'static str> {
-	Html(include_str!("../static/index.html"))
+        Html(include_str!("../static/index.html"))
 }
 
-async fn list_files_handler() -> Result<String, (axum::http::StatusCode, String)> {
-	let entries = std::fs::read_dir("uploads")
-		.map_err(|e| (axum::http::StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
-	
-	let mut names = Vec::new();
-	for entry in entries {
-		let entry = entry
-			.map_err(|e| (axum::http::StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
-		if let Some(name) = entry.file_name().to_str() {
-			names.push(name.to_string());
-		}
-	}
+async fn list_files_handler() -> Result<Json<Vec<FileEntry>>, (axum::http::StatusCode, String)> {
+        let entries = std::fs::read_dir("uploads")
+                .map_err(|e| (axum::http::StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
 
-	if names.is_empty() {
-		Ok("Storage is empty~".to_string())
-	} else {
-		Ok(names.join("\n"))
-	}
-} 
+        let mut files = Vec::new();
+
+        for entry in entries {
+                let entry = entry
+                        .map_err(|e| (axum::http::StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
+                if let Some(name) = entry.file_name().to_str() {
+                        files.push(FileEntry {
+                            name: name.to_string(),
+                            url: format!("/files/{}", name),
+                        });
+                }
+        }
+
+        Ok(Json(files))
+}
