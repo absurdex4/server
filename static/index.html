@@ -6,6 +6,11 @@
 <head>
 <body>
 	<h1>Files on server</h1>
+
+	<input type="file" id="fileInput">
+	<button id="uploadBtn">Upload file</button>
+	<p id="status"></p>
+
 	<div id="out">Loading...</div>
 
 	<script>
@@ -32,6 +37,31 @@
 		.catch(function (e) {
 			document.getElementById('out').textContent = 'Error: ' + e;
 		});
+
+	document.getElementById('uploadBtn').addEventListener('click', async function () {
+		const input = document.getElementById('fileInput');
+		const status = document.getElementById('status');
+		
+		if (!input.files.length) {
+			status.textContent = 'Choose a file first';
+			return;
+		}
+		
+		const form = new FormData();
+		form.append('file', input.files[0]);
+		
+		status.textContent = 'Uploading...';
+		
+		try {
+			const res = await fetch('/upload', { method: 'POST', body: form });
+			const text = await res.text();
+			status.textContent = text;
+			location.reload();
+		} catch (e) {
+			status.textContent = 'Error: ' + e;
+		
+		}
+	});
 	</script>
 </body>
 </html>
